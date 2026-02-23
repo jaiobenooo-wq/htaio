@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>زنوج | Zenoj Chat Pro</title>
+    <!-- Tailwind CSS for layout -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap');
+
+        :root {
+            --neon-blue: #00d4ff;
+            --bright-bg: #f8fafc;
+            --glass: rgba(255, 255, 255, 0.9);
+            --glow: 0 0 20px rgba(0, 212, 255, 0.3);
+        }
+
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background: linear-gradient(135deg, #e0f2fe 0%, #f8fafc 100%);
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .glass-panel {
+            background: var(--glass);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.7);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1), var(--glow);
+            border-radius: 30px;
+            width: 95vw;
+            height: 90vh;
+            max-width: 1100px;
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* Sidebar for Navigation */
+        .sidebar {
+            width: 300px;
+            border-left: 1px solid rgba(0, 0, 0, 0.05);
+            background: rgba(255, 255, 255, 0.5);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: white;
+        }
+
+        .logo-text {
+            font-size: 1.8rem;
+            font-weight: 900;
+            color: var(--neon-blue);
+            text-shadow: 0 0 10px rgba(0, 212, 255, 0.2);
+        }
+
+        .messages-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            background: #fcfdfe;
+        }
+
+        .message-bubble {
+            max-width: 75%;
+            padding: 0.8rem 1rem;
+            border-radius: 20px;
+            position: relative;
+            animation: fadeIn 0.3s ease-out;
+            display: flex;
+            flex-direction: column;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .msg-received {
+            background: #f1f5f9;
+            align-self: flex-start;
+            border-bottom-right-radius: 4px;
+        }
+
+        .msg-sent {
+            background: var(--neon-blue);
+            color: white;
+            align-self: flex-end;
+            border-bottom-left-radius: 4px;
+            box-shadow: 0 4px 12px rgba(0, 212, 255, 0.2);
+        }
+
+        .user-avatar {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid white;
+        }
+
+        /* Tabs Styling */
+        .tab-btn {
+            padding: 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            border-bottom: 2px solid transparent;
+            font-weight: 500;
+        }
+
+        .tab-btn.active {
+            color: var(--neon-blue);
+            border-bottom-color: var(--neon-blue);
+            background: rgba(0, 212, 255, 0.05);
+        }
+
+        /* Overlay */
+        #setupOverlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(255, 255, 255, 0.95);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(10px);
+        }
+
+        .uploaded-img {
+            max-width: 100%;
+            border-radius: 12px;
+            margin-top: 8px;
+        }
+
+        .profile-preview {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: #f1f5f9;
+            margin: 0 auto 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            border: 3px solid var(--neon-blue);
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Registration/Login Overlay -->
+    <div id="setupOverlay">
+        <div class="bg-white p-8 rounded-3xl shadow-2xl w-full max-w-md text-center">
+            <h1 class="logo-text mb-2">زنوج</h1>
+            <p class="text-gray-500 mb-6">إعداد ملفك الشخصي</p>
+            
+            <div class="profile-preview" onclick="document.getElementById('profileInput').click()">
+                <img id="profileImgPreview" src="" class="hidden w-full h-full object-cover">
+                <span id="profilePlaceholder" class="text-3xl text-gray-400">+</span>
+            </div>
+            <input type="file" id="profileInput" hidden accept="image/*" onchange="previewProfile(event)">
+            
+            <div class="space-y-4">
+                <input type="text" id="userNameInput" placeholder="اسمك المستعار" class="w-full p-3 bg-gray-100 rounded-xl border-none outline-none focus:ring-2 focus:ring-cyan-400">
+                <input type="text" id="userTagInput" placeholder="الـ ID الخاص بك (مثلاً: @omar)" class="w-full p-3 bg-gray-100 rounded-xl border-none outline-none focus:ring-2 focus:ring-cyan-400">
+                <input type="text" id="inviteCodeInput" placeholder="رمز الانضمام (مثلاً: 1234)" class="w-full p-3 bg-gray-100 rounded-xl border-none outline-none focus:ring-2 focus:ring-cyan-400">
+                
+                <button onclick="completeSetup()" class="w-full bg-cyan-500 text-white py-4 rounded-xl font-bold hover:bg-cyan-600 transition-all shadow-lg">دخول عالم زنوج</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main App UI -->
+    <div class="glass-panel">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="p-6 border-b">
+                <h1 class="logo-text">زنوج</h1>
+            </div>
+            <div class="flex">
+                <div id="tabGlobal" class="tab-btn active flex-1" onclick="switchTab('global')">عام</div>
+                <div id="tabPrivate" class="tab-btn flex-1" onclick="switchTab('private')">فردي</div>
+            </div>
+            <div class="flex-1 overflow-y-auto p-4" id="contactsList">
+                <p class="text-xs text-gray-400 mb-4 px-2">المتصلون بنفس الرمز</p>
+                <!-- Contacts will appear here -->
+                <div class="flex items-center gap-3 p-3 hover:bg-blue-50 rounded-2xl cursor-pointer transition-all">
+                    <div class="w-10 h-10 rounded-full bg-cyan-100 flex items-center justify-center text-cyan-600 font-bold">A</div>
+                    <div>
+                        <p class="text-sm font-bold">أحمد (مثال)</p>
+                        <p class="text-xs text-gray-400">متصل الآن</p>
+                    </div>
+                </div>
+            </div>
+            <div class="p-4 bg-white border-t flex items-center gap-3">
+                <img id="myAvatar" class="w-10 h-10 rounded-full bg-gray-200 object-cover">
+                <div class="overflow-hidden">
+                    <p id="myName" class="text-sm font-bold truncate">الاسم</p>
+                    <p id="myTag" class="text-xs text-gray-400 truncate">@ID</p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Chat Main Area -->
+        <main class="chat-main">
+            <header class="p-4 border-b flex justify-between items-center bg-white">
+                <div>
+                    <h2 id="currentChatTitle" class="font-bold text-lg">الدردشة الجماعية</h2>
+                    <p id="inviteCodeDisplay" class="text-xs text-cyan-500">رمز الغرفة: #----</p>
+                </div>
+                <div class="flex gap-2">
+                    <button class="p-2 hover:bg-gray-100 rounded-full text-gray-400">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                    </button>
+                </div>
+            </header>
+
+            <div class="messages-area" id="chatWindow">
+                <div class="flex justify-center my-4">
+                    <span class="bg-blue-50 text-blue-400 text-[10px] px-3 py-1 rounded-full uppercase tracking-widest border border-blue-100">
+                        محادثة مؤمنة بالكامل
+                    </span>
+                </div>
+            </div>
+
+            <footer class="p-4 bg-white border-t flex gap-3 items-center">
+                <button class="p-3 bg-gray-50 text-gray-400 rounded-2xl hover:bg-gray-100" onclick="document.getElementById('msgFileInput').click()">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
+                </button>
+                <input type="file" id="msgFileInput" hidden accept="image/*" onchange="handleMsgImage(event)">
+                
+                <input type="text" id="mainInput" placeholder="اكتب شيئاً مذهلاً..." class="flex-1 p-3 bg-gray-50 border-none outline-none rounded-2xl focus:ring-2 focus:ring-cyan-400 transition-all">
+                
+                <button onclick="sendMsg()" class="p-3 bg-cyan-500 text-white rounded-2xl hover:scale-105 transition-transform shadow-lg">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                </button>
+            </footer>
+        </main>
+    </div>
+
+    <script>
+        let userProfile = {
+            name: "",
+            tag: "",
+            code: "",
+            img: null
+        };
+
+        let currentTab = 'global';
+
+        function previewProfile(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('profileImgPreview').src = e.target.result;
+                    document.getElementById('profileImgPreview').classList.remove('hidden');
+                    document.getElementById('profilePlaceholder').classList.add('hidden');
+                    userProfile.img = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function completeSetup() {
+            const name = document.getElementById('userNameInput').value.trim();
+            const tag = document.getElementById('userTagInput').value.trim();
+            const code = document.getElementById('inviteCodeInput').value.trim();
+
+            if (!name || !tag || !code) {
+                alert("يرجى إكمال جميع البيانات");
+                return;
+            }
+
+            userProfile.name = name;
+            userProfile.tag = tag.startsWith('@') ? tag : '@' + tag;
+            userProfile.code = code;
+
+            document.getElementById('myName').innerText = userProfile.name;
+            document.getElementById('myTag').innerText = userProfile.tag;
+            document.getElementById('myAvatar').src = userProfile.img || 'https://via.placeholder.com/100';
+            document.getElementById('inviteCodeDisplay').innerText = `رمز الغرفة: #${userProfile.code}`;
+            
+            document.getElementById('setupOverlay').style.display = 'none';
+            
+            appendSystemMessage(`أهلاً ${userProfile.name}! أنت الآن في الغرفة رقم ${userProfile.code}`);
+        }
+
+        function switchTab(tab) {
+            currentTab = tab;
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(tab === 'global' ? 'tabGlobal' : 'tabPrivate').classList.add('active');
+            
+            document.getElementById('currentChatTitle').innerText = 
+                tab === 'global' ? 'الدردشة الجماعية' : 'المحادثات الخاصة';
+            
+            // Clear or update window logic would go here
+            appendSystemMessage(tab === 'global' ? "انتقلت للدردشة الجماعية" : "انتقلت للمحادثات الخاصة");
+        }
+
+        function handleMsgImage(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    appendMessage(userProfile.name, userProfile.tag, null, e.target.result, true);
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function sendMsg() {
+            const input = document.getElementById('mainInput');
+            const val = input.value.trim();
+            if (val) {
+                appendMessage(userProfile.name, userProfile.tag, val, null, true);
+                input.value = "";
+                
+                // Demo reply
+                if (currentTab === 'global') {
+                    setTimeout(() => {
+                        appendMessage("صديق", "@friend_id", "أهلاً بك في مجموعتنا!", null, false);
+                    }, 1500);
+                }
+            }
+        }
+
+        function appendMessage(name, tag, text, img, isSent) {
+            const win = document.getElementById('chatWindow');
+            const div = document.createElement('div');
+            div.className = `message-bubble ${isSent ? 'msg-sent' : 'msg-received'}`;
+            
+            let html = `
+                <div class="flex items-center gap-2 mb-1">
+                    ${!isSent ? `<img src="https://via.placeholder.com/30" class="w-6 h-6 rounded-full">` : ''}
+                    <span class="text-[10px] font-bold opacity-70">${name} ${tag}</span>
+                </div>
+            `;
+            if (text) html += `<p class="text-sm">${text}</p>`;
+            if (img) html += `<img src="${img}" class="uploaded-img shadow-md">`;
+            
+            div.innerHTML = html;
+            win.appendChild(div);
+            win.scrollTop = win.scrollHeight;
+        }
+
+        function appendSystemMessage(msg) {
+            const win = document.getElementById('chatWindow');
+            const div = document.createElement('div');
+            div.className = "flex justify-center my-2";
+            div.innerHTML = `<span class="text-[10px] text-gray-400 bg-gray-100 px-3 py-1 rounded-full">${msg}</span>`;
+            win.appendChild(div);
+            win.scrollTop = win.scrollHeight;
+        }
+
+        document.getElementById('mainInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMsg();
+        });
+    </script>
+</body>
+</html>
